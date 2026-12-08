@@ -335,7 +335,7 @@ async function pullFromHelper() {
     const plan = planImport(books(), H.incomingFromShelves(shelf), { now: t, source: "goodreads-helper", hasHistory: id => evs(id).some(e => e.source === "app") });
     S.helper.asks = plan.asks;
     const said = await applyPlan(plan, { snapshotOver: 5, label: "before a Goodreads sync" });
-    if (said) S.notice = `From Goodreads: ${said}.`;
+    if (said) { S.grSaid = said; S.placed = []; }
     await store.setMeta("helperShelvesApplied", shelf.synced_at);
     await store.setMeta("helperPlanRules", PLAN_RULES);
   }
@@ -364,7 +364,7 @@ async function pullFromHelper() {
     try { const ed = await H.edition(b.mine.grEdition.id); await commit({ books: [patchBook(b, { mine: { ...b.mine, grEdition: { ...b.mine.grEdition, ...ed, pending: false } } }, now())] }); } catch { /* next time */ }
   }
   const placed = await placeByYouth();
-  if (placed.length) S.notice = [S.notice, `Placed by reading-youth: ${placed.map(([id, at]) => `${titleOf(id)} (no. ${at + 1})`).join(", ")}.`].filter(Boolean).join(" ");
+  if (placed.length) S.placed = [...(S.placed || []).filter(([id]) => !placed.some(([p]) => p === id)), ...placed];
   await autoScore().catch(e => console.warn("auto-score", e));
   render();
 }
@@ -610,7 +610,14 @@ function notices() {
   const inst = installLine();
   if (inst) out.push(inst);
   if (S.notice) out.push(html`<p class="notice">${S.notice} <button class="link" data-act="dismiss">Dismiss</button></p>`);
-  if (S.auto.handle && S.auto.state === "prompt") {
+  if (S.grSaid || S.placed?.length) {
+    const pl = S.placed || [];
+    const head = [S.grSaid, pl.length && `${plural(pl.length, "book")} placed in your order by reading-youth`].filter(Boolean).join("; ");
+    out.push(html`<div class="notice quiet small"><p>From Goodreads: ${head}. <button class="link" data-act="gr-dismiss">OK</button></p>
+      ${pl.length ? html`<details><summary>Where they went</summary><p>${pl.map(([id, at]) => `${titleOf(id)} (no. ${at + 1})`).join(", ")}.</p></details>` : ""}</div>`);
+  }
+  // with Drive sync on the library is already kept safe: the file's permission is asked for in Settings, not here
+  if (S.auto.handle && S.auto.state === "prompt" && (!S.sync.rec?.on || route()[0] === "settings")) {
     out.push(html`<p class="notice">Your backup file needs permission again. <button class="link" data-act="auto-reconnect">Reconnect it</button></p>`);
   }
   if (S.ready && S.books.size && !S.auto.handle && !S.sync.rec?.on && route()[0] !== "desk") {
@@ -1785,6 +1792,7 @@ async function act(name, d) {
   const b = d.id ? S.books.get(d.id) : null;
   switch (name) {
     case "dismiss": S.notice = null; return render();
+    case "gr-dismiss": S.grSaid = null; S.placed = []; return render();
     case "year-print": window.print(); return;
     case "install": {
       if (!installEvent) return;
@@ -2275,7 +2283,7 @@ window.addEventListener("focus", () => {
   if (S.ready && S.helper.connected) guard(pullFromHelper());
 });
 
-export const APP_VERSION = "1.6.1";
+export const APP_VERSION = "1.6.2";
 
 if ("serviceWorker" in navigator && location.protocol !== "file:") {
   const hadController = !!navigator.serviceWorker.controller;
