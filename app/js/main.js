@@ -573,6 +573,7 @@ async function boot() {
     S.letterSeen = await store.getMeta("letterSeen");
     S.timer = (await store.getMeta("timer")) || null;
     S.listSort = (await store.getMeta("listSort")) || "custom";
+    S.deskFull = (await store.getMeta("deskFull")) === true;
     S.sync.rec = (await store.getMeta("gdrive")) || null;
     S.sync.last = (await store.getMeta("gdriveLast")) || null;
     if (S.sync.rec?.on) S.sync.state = "on";
@@ -707,7 +708,8 @@ function viewAbout() {
       <p>Effort is counted in tokens: one token is about ${S.settings.minutesPerToken} minutes of focused reading. Each book has a difficulty from 1 to 10 (reading effort, not merit), so a page of an easy novel costs about ${M.tokensPerPage(2, p).toFixed(2)} tokens and a page of dense philosophy about ${M.tokensPerPage(9, p).toFixed(2)}. You set tokens a day; the app works out pages a day for each book in hand, and when each will finish.</p>
       <p>When you read more than one book at once, each one's share of the day is learned from what you've actually read over the last fortnight. If you're behind, it says so in words; nothing turns red, and there are no streaks or badges.</p>
       <h2 class="sc small">Logging</h2>
-      <p>On the Desk: <i>+1</i>, <i>+2</i>, <i>+5</i> pages, or type the page you reached. Every entry is kept with its time, so the history, the colophons, the weekly letters and the printed year all come from it. <i>Note in the margin</i> keeps a line at the page you're on.</p>
+      <p>The Desk opens simple: each book in hand with a box for the page you reached, and <i>Read today</i> for days you'd rather just put the book down without finding the page (it marks the day, and counts no tokens). <i>Show everything</i> brings back the full Desk, and it stays that way on this device until you choose <i>A simpler Desk</i>.</p>
+      <p>On the full Desk: <i>+1</i>, <i>+2</i>, <i>+5</i> pages, or type the page you reached. Every entry is kept with its time, so the history, the colophons, the weekly letters and the printed year all come from it. <i>Note in the margin</i> keeps a line at the page you're on.</p>
       <h2 class="sc small">Reading-youth</h2>
       <p>Optionally, each book gets a figure from 0 to 100 for when in a reading life it's good to read: ways in early, books that ask more later. It's a suggestion: The List can show your order beside the reading-youth order before anything moves, and your own figure on a book's page always wins.</p>
       <h2 class="sc small">Goodreads</h2>
@@ -733,12 +735,50 @@ function viewDesk() {
       <p>Your library stays in this browser. Nothing is sent anywhere unless you set up sync or the optional helper. <a href="#/about">How it works</a></p>
     </section>${gettingStarted()}` : html`
     ${gettingStarted()}
+    ${!S.deskFull ? simpleDesk(reading) : html`
     ${todayBlock()}
     ${figures(reading)}
     <h2 class="sc small deskhead"><span>In hand</span>${reading.length ? html`<span>today</span>` : ""}</h2>
     ${reading.length ? html`<ul class="hand">${reading.map(deskRow)}</ul>` : html`<p class="quiet">Nothing in hand. Begin the first book below, or any from <a href="#/list">the list</a>.</p>`}
     ${upNext(reading.length)}
-    ${deskFooter()}`}`;
+    ${deskFooter()}
+    <p class="small quiet deskswitch"><button class="link" data-act="desk-full" data-on="0">A simpler Desk</button></p>`}`}`;
+}
+
+/** Read today without a page: a tick, or pages logged today, for this book. */
+function readToday(id) {
+  const k = localDayKey(now());
+  return evs(id).filter(e => e.source === "app" && localDayKey(e.at) === k && (e.type === "read" || (e.type === "progress" && e.page > e.prevPage)));
+}
+
+/** The simple Desk: the books in hand, a page box and a tick each; everything else one tap away. */
+function simpleDesk(reading) {
+  const d = derived(), goal = S.settings.dailyTokens, l = d.ledger;
+  const today = l ? Math.round(l.todayTokens * 10) / 10 : 0, mag = l ? Math.abs(l.balance) : 0;
+  const stand = !l ? "" : mag < 0.5 * goal ? "On course." : mag < 2 * goal ? `A little ${l.balance > 0 ? "ahead" : "behind"}.` : `About ${Math.round(mag / goal)} days' reading ${l.balance > 0 ? "ahead" : "behind"}.`;
+  const sync = S.sync.rec?.on && (S.sync.state === "tap" || S.sync.state === "choose") ? html` · <button class="link warn" data-act="sync-tap">Tap to sync</button>` : "";
+  return html`
+    <p class="simpletoday small">${today} of ${goal} tokens today${stand ? ` · ${stand}` : ""}</p>
+    ${reading.length ? html`<ul class="simple">${reading.map(simpleRow)}</ul>` : html`<p class="quiet">Nothing in hand. ${waiting()[0] ? html`<button class="link" data-act="status" data-id="${waiting()[0].id}" data-to="reading">Begin <i>${shortTitle(effective(waiting()[0]).title)}</i></button>, or pick from <a href="#/list">the list</a>.` : ""}</p>`}
+    <p class="small quiet deskswitch"><button class="link" data-act="desk-full" data-on="1">Show everything</button>${sync}</p>`;
+}
+
+function simpleRow(b) {
+  const e = effective(b), page = currentPage(evs(b.id)), done = e.pages && page >= e.pages;
+  const ticked = readToday(b.id), tick = ticked.find(x => x.type === "read");
+  const pct = e.pages ? Math.min(100, (page / e.pages) * 100) : 0;
+  return html`<li class="srow" data-id="${b.id}">
+    ${coverImg(b, "thumb") || raw('<span class="thumb blank"></span>')}
+    <span class="who"><a class="t" href="#/book/${b.id}" title="${e.title}"><i>${shortTitle(e.title)}</i></a>
+      <span class="prog small">${page ? `p. ${page}${e.pages ? ` of ${e.pages.toLocaleString("en-GB")}` : ""}` : "not begun"}</span>
+      <span class="meter"><i style="${`width:${pct.toFixed(1)}%`}"></i></span></span>
+    <span class="sbtns">${done ? html`<button class="link strong" data-act="status" data-id="${b.id}" data-to="read">Mark as finished</button>` : html`
+      <form class="pageform" data-form="page" data-id="${b.id}"><label class="vh" for="sp-${b.id}">Page reached</label>
+        <input id="sp-${b.id}" name="page" type="number" inputmode="numeric" min="0" ${e.pages ? raw(`max="${e.pages}"`) : ""} placeholder="p." autocomplete="off"></form>
+      ${tick ? html`<button class="tick on" data-act="read-untick" data-ev="${tick.id}" title="Take back the tick">✓ Read today</button>`
+        : ticked.length ? html`<span class="tick done">✓ Read today</span>`
+        : html`<button class="tick" data-act="read-tick" data-id="${b.id}" title="Mark that you read it today, without noting the page">Read today</button>`}`}</span>
+  </li>`;
 }
 
 /** Today: tokens read against the day's goal, in one number and a bar, and where you stand. */
@@ -1431,6 +1471,7 @@ function describe(e) {
   if (e.type === "link") return html`Connected: ${LK.KINDS[e.kind]?.out || e.kind} ${S.books.has(e.other) ? ital(e.other) : "a book no longer here"}${e.note ? ` (${e.note})` : ""}`;
   if (e.type === "session") return `Timed: ${L.duration(e.minutes)}, p. ${e.fromPage} → ${e.toPage}${e.capped ? " (timer left running)" : ""}`;
   if (e.type === "note") return `“${e.text}”${e.page ? ` (p. ${e.page})` : ""}`;
+  if (e.type === "read") return "Read (no page noted)";
   return e.type;
 }
 
@@ -1860,6 +1901,9 @@ async function act(name, d) {
     case "link-close": S.linkPanel = null; return render();
     case "link-pick": { const P = S.linkPanel; S.linkPanel = null; return addLink(d.id, d.other, P?.kind || "together", P?.note || ""); }
     case "link-del": S.notice = "Connection removed."; return commit({ removeEvents: [d.ev] });
+    case "read-tick": return commit({ events: [{ id: eventId(), bookId: d.id, at: t, type: "read", source: "app" }] });
+    case "read-untick": return commit({ removeEvents: [d.ev] });
+    case "desk-full": S.deskFull = d.on === "1"; await store.setMeta("deskFull", S.deskFull); return render();
     case "link-accept": return addLink(d.from, d.to, "builds");
     case "link-ignore": { const a = S.books.get(d.from); return commit({ books: [patchBook(a, { linksDeclined: [...new Set([...(a.linksDeclined || []), d.to])] }, t)] }); }
     case "row-more": S.openRow = S.openRow === d.id ? null : d.id; return render();
@@ -2283,7 +2327,7 @@ window.addEventListener("focus", () => {
   if (S.ready && S.helper.connected) guard(pullFromHelper());
 });
 
-export const APP_VERSION = "1.6.2";
+export const APP_VERSION = "1.7.0";
 
 if ("serviceWorker" in navigator && location.protocol !== "file:") {
   const hadController = !!navigator.serviceWorker.controller;

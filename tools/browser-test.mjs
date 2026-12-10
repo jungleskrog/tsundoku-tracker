@@ -98,6 +98,20 @@ try {
   check(reading > 0, `desk after import: ${reading} in hand`);
   await shot("3-desk");
 
+  // the simple Desk (default): books in hand, a page box and a Read today tick each
+  check(await evaluate("!!document.querySelector('ul.simple .srow') && !document.querySelector('.figs') && !document.querySelector('[data-act=add]')"), "the Desk opens simple: books in hand, no figures or +1 buttons");
+  const sid = await evaluate("document.querySelector('.srow [data-act=read-tick]').dataset.id");
+  const nProgress = () => evaluate(`(window.__antilibrary.byBook.get('${sid}') || []).filter(e => e.type === 'progress').length`);
+  const pBefore = await nProgress();
+  await click(`.srow [data-act=read-tick][data-id='${sid}']`); await sleep(200);
+  check(await evaluate(`(window.__antilibrary.byBook.get('${sid}') || []).some(e => e.type === 'read')`) && (await nProgress()) === pBefore, "Read today ticks the day without a page");
+  check(await evaluate(`!!document.querySelector('.srow[data-id="${sid}"] .tick.on')`), "the tick shows as done");
+  check((await text()).includes("The record begins with your first entry") || /0 of \d+ tokens today/.test(await text()), "a tick adds no tokens");
+  await click(`.srow[data-id='${sid}'] [data-act=read-untick]`); await sleep(200);
+  check(await evaluate(`!(window.__antilibrary.byBook.get('${sid}') || []).some(e => e.type === 'read')`), "the tick can be taken back");
+  await click("[data-act=desk-full][data-on='1']"); await sleep(200);
+  check(await evaluate("!!document.querySelector('.today .meter') && !!document.querySelector('.entry')"), "Show everything brings back the full Desk");
+
   // the model on the desk
   check(await evaluate("[...document.querySelectorAll('.entry .prog')].some(p => /finishes|pages unknown|Add a page count/.test(p.textContent))"), "each book in hand says when it finishes");
   check((await text()).includes("The record begins with your first entry"), "the day's standing waits for the first entry");

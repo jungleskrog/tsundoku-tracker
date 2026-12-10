@@ -400,3 +400,25 @@ ul.suggest-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; 
 ul.suggest-list .pair a { color: var(--ink); text-decoration-color: var(--rule); }
 ul.suggest-list .acts { white-space: nowrap; font-size: .9rem; }
 .map .node text { font-size: 12px; }
+
+/* The simple Desk (1.7): books in hand, a page box and a tick each */
+.simpletoday { color: var(--quiet); margin: 4px 0 18px; }
+ul.simple { list-style: none; margin: 0 0 18px; padding: 0; }
+ul.simple li.srow { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 4px 16px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--rule); }
+ul.simple .thumb { width: 44px; height: 64px; object-fit: cover; border: 1px solid var(--rule); background: var(--panel); margin: 0; float: none; }
+ul.simple .thumb.blank { display: block; }
+ul.simple .who { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+ul.simple .who .t { font-size: 1.15rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+ul.simple .meter { display: block; height: 3px; background: var(--rule); max-width: 16rem; }
+ul.simple .meter i { display: block; height: 100%; background: var(--accent); }
+ul.simple .sbtns { display: flex; align-items: center; gap: 10px; }
+ul.simple .pageform input { width: 5.5rem; }
+.tick { white-space: nowrap; }
+.tick.on, .tick.done { border-color: var(--accent); color: var(--accent); }
+span.tick.done { font-size: .9rem; }
+.deskswitch { margin-top: 8px; }
+@media (max-width: 560px) {
+  ul.simple li.srow { grid-template-columns: 36px minmax(0, 1fr); }
+  ul.simple .thumb { width: 36px; height: 52px; grid-row: span 2; }
+  ul.simple .sbtns { grid-column: 2; }
+}
