@@ -1,7 +1,7 @@
 // Offline cache. App files: always try the network first (so updates show at once),
 // fall back to the cached copy when offline.
 // Covers: cache on first view. Bump VERSION when the file list changes.
-// The origin jungleskrog.github.io is shared with other apps (EVE): only this app's own old caches are ever deleted.
+// The origin jungleskrog.github.io is shared with other apps: only this app's own old caches are ever deleted.
 const VERSION = "antilibrary-v22";
 const SHELL = [
   "./", "index.html", "manifest.webmanifest", "css/app.css", "css/fonts.css", "css/year.css",
