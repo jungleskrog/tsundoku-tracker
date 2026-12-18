@@ -2,7 +2,7 @@
   "name": "Tsundoku Tracker",
   "short_name": "Tsundoku",
   "description": "A personal reading catalogue: the books you mean to read, in order.",
-  "id": "./",
+  "id": "/tsundoku-tracker/",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
