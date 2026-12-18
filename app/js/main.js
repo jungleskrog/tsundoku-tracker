@@ -774,7 +774,7 @@ function simpleRow(b) {
       <span class="meter"><i style="${`width:${pct.toFixed(1)}%`}"></i></span></span>
     <span class="sbtns">${done ? html`<button class="link strong" data-act="status" data-id="${b.id}" data-to="read">Mark as finished</button>` : html`
       <form class="pageform" data-form="page" data-id="${b.id}"><label class="vh" for="sp-${b.id}">Page reached</label>
-        <input id="sp-${b.id}" name="page" type="number" inputmode="numeric" min="0" ${e.pages ? raw(`max="${e.pages}"`) : ""} placeholder="p." autocomplete="off"></form>
+        <input id="sp-${b.id}" name="page" type="number" inputmode="numeric" min="0" ${e.pages ? raw(`max="${e.pages}"`) : ""} placeholder="page" autocomplete="off"><button class="save">Save</button></form>
       ${tick ? html`<button class="tick on" data-act="read-untick" data-ev="${tick.id}" title="Take back the tick">✓ Read today</button>`
         : ticked.length ? html`<span class="tick done">✓ Read today</span>`
         : html`<button class="tick" data-act="read-tick" data-id="${b.id}" title="Mark that you read it today, without noting the page">Read today</button>`}`}</span>
@@ -2327,7 +2327,7 @@ window.addEventListener("focus", () => {
   if (S.ready && S.helper.connected) guard(pullFromHelper());
 });
 
-export const APP_VERSION = "1.7.1";
+export const APP_VERSION = "1.7.2";
 
 if ("serviceWorker" in navigator && location.protocol !== "file:") {
   const hadController = !!navigator.serviceWorker.controller;

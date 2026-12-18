@@ -2,7 +2,7 @@
 // fall back to the cached copy when offline.
 // Covers: cache on first view. Bump VERSION when the file list changes.
 // The origin jungleskrog.github.io is shared with other apps: only this app's own old caches are ever deleted.
-const VERSION = "antilibrary-v23";
+const VERSION = "antilibrary-v24";
 const SHELL = [
   "./", "index.html", "manifest.webmanifest", "css/app.css", "css/fonts.css", "css/year.css",
   "js/main.js", "js/store.js", "js/backup.js", "js/domain.js", "js/keys.js", "js/ids.js", "js/csv.js", "js/format.js", "js/migrations.js", "js/model.js", "js/helper.js", "js/order.js", "js/goodreads.js", "js/library.js", "js/year.js", "js/sync.js", "js/gdrive.js", "js/config.js", "js/calib.js", "js/links.js", "bookmarklet.js",

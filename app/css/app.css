@@ -412,7 +412,9 @@ ul.simple .who .t { font-size: 1.15rem; overflow: hidden; text-overflow: ellipsi
 ul.simple .meter { display: block; height: 3px; background: var(--rule); max-width: 16rem; }
 ul.simple .meter i { display: block; height: 100%; background: var(--accent); }
 ul.simple .sbtns { display: flex; align-items: center; gap: 10px; }
+ul.simple .pageform { display: flex; gap: 6px; }
 ul.simple .pageform input { width: 5.5rem; }
+ul.simple .pageform .save { min-height: 44px; }
 .tick { white-space: nowrap; }
 .tick.on, .tick.done { border-color: var(--accent); color: var(--accent); }
 span.tick.done { font-size: .9rem; }

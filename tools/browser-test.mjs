@@ -109,8 +109,13 @@ try {
   check((await text()).includes("The record begins with your first entry") || /0 of \d+ tokens today/.test(await text()), "a tick adds no tokens");
   await click(`.srow[data-id='${sid}'] [data-act=read-untick]`); await sleep(200);
   check(await evaluate(`!(window.__antilibrary.byBook.get('${sid}') || []).some(e => e.type === 'read')`), "the tick can be taken back");
+  await evaluate(`document.querySelector('.srow[data-id="${sid}"] .pageform input').value = '3'`);
+  await click(`.srow[data-id='${sid}'] .pageform .save`); await sleep(200);
+  check((await nProgress()) === pBefore + 1, "the simple Desk's Save button notes the page (no Return key needed on a phone)");
   await click("[data-act=desk-full][data-on='1']"); await sleep(200);
   check(await evaluate("!!document.querySelector('.today .meter') && !!document.querySelector('.entry')"), "Show everything brings back the full Desk");
+  await click(`[data-act=undo][data-id='${sid}']`); await sleep(200);
+  check((await nProgress()) === pBefore, "that page can be undone from the full Desk");
 
   // the model on the desk
   check(await evaluate("[...document.querySelectorAll('.entry .prog')].some(p => /finishes|pages unknown|Add a page count/.test(p.textContent))"), "each book in hand says when it finishes");
@@ -402,6 +407,11 @@ try {
     await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true }); await sleep(300);
     check(!(await evaluate("document.documentElement.scrollWidth > window.innerWidth + 1")), "the Library fits a phone");
     await shot("18-library-phone");
+    await go(`${BASE}/#/desk`); await sleep(300);
+    if (await evaluate("!!document.querySelector('[data-act=desk-full][data-on=\"0\"]')")) { await click("[data-act=desk-full][data-on='0']"); await sleep(200); }
+    check(await evaluate("!!document.querySelector('ul.simple .pageform .save')") && !(await evaluate("document.documentElement.scrollWidth > window.innerWidth + 1")), "the simple Desk's page box and Save fit a phone");
+    await shot("18b-simple-desk-phone");
+    await click("[data-act=desk-full][data-on='1']"); await sleep(200);
     await send("Emulation.clearDeviceMetricsOverride");
   }
 
